@@ -1,0 +1,11 @@
+# Dependencies
+node_modules/
+
+# Logs and Data
+logs/
+stats/
+screenshots/
+
+# System
+.DS_Store
+Thumbs.db

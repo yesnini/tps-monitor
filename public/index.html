@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Block TPS Monitor</title>
+    <script src="chart.js"></script>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #f4f4f9; }
+        .container { width: 98%; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #333; }
+        .stats { display: flex; justify-content: space-around; margin-bottom: 20px; }
+        .stat-box { background: #eef; padding: 15px; border-radius: 5px; text-align: center; }
+        .stat-value { font-size: 24px; font-weight: bold; color: #007bff; }
+        .stat-label { font-size: 14px; color: #666; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Real-time Block TPS Monitor (24h)</h1>
+        
+        <div class="stats">
+            <div class="stat-box">
+                <div class="stat-value" id="current-tps">-</div>
+                <div class="stat-label">Current TPS</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value" id="avg-tps">-</div>
+                <div class="stat-label">24h Average TPS</div>
+            </div>
+        </div>
+
+        <div style="position: relative; height: 75vh; width: 100%;">
+            <canvas id="tpsChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        const ctx = document.getElementById('tpsChart').getContext('2d');
+        let chart;
+
+        function initChart() {
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Block TPS',
+                        data: [],
+                        borderColor: 'rgb(75, 192, 192)',
+                        borderWidth: 1,
+                        pointRadius: 0,
+                        tension: 0.1,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    scales: {
+                        x: {
+                            display: true,
+                            title: { display: true, text: 'Time' }
+                        },
+                        y: {
+                            display: true,
+                            title: { display: true, text: 'TPS' },
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        async function updateData() {
+            try {
+                const response = await fetch('/api/history');
+                const data = await response.json();
+
+                if (data.length === 0) return;
+
+                // Update Stats
+                const lastEntry = data[data.length - 1];
+                document.getElementById('current-tps').textContent = lastEntry.tps.toFixed(3);
+                
+                const sum = data.reduce((acc, curr) => acc + curr.tps, 0);
+                const avg = sum / data.length;
+                document.getElementById('avg-tps').textContent = avg.toFixed(3);
+                // document.getElementById('data-points').textContent = data.length;
+
+                // Update Chart
+                // To avoid performance issues with too many points, maybe downsample if needed?
+                // 24h * 60m * 6 = 8640 points. Chart.js can handle it, but might be slow.
+                // Let's just pass all data for now.
+                
+                const labels = data.map(d => new Date(d.timestamp).toLocaleTimeString());
+                const values = data.map(d => d.tps);
+
+                chart.data.labels = labels;
+                chart.data.datasets[0].data = values;
+                chart.update();
+
+            } catch (error) {
+                console.error('Error fetching data:', error);
+            }
+        }
+
+        initChart();
+        updateData();
+        setInterval(updateData, 10000); // Poll every 10s
+    </script>
+</body>
+</html>

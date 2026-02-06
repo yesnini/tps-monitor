@@ -1,0 +1,15 @@
+{
+  "name": "tps-monitor",
+  "version": "1.0.0",
+  "description": "Monitor blockTps every 10s",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "axios": "^1.6.0",
+    "chart.js": "^4.4.0",
+    "express": "^4.18.0",
+    "puppeteer": "^22.0.0"
+  }
+}
